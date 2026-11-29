@@ -1382,7 +1382,7 @@
           </div>
 
           <div class="glass-subcard squircle-control squircle-pad-inner text-center flex flex-col justify-center min-w-0 border-purple-500/40 bg-purple-500/5">
-            <span class="eyebrow-label text-[10px] font-extrabold uppercase text-purple-700 dark:text-purple-400">Bistractor / Flaw</span>
+            <span class="eyebrow-label text-[10px] font-extrabold uppercase text-purple-700 dark:text-purple-400">Bistractor Signal / Neg. D</span>
             <span id="statFlawCount" class="fluid-stat-val font-mono font-black text-purple-700 dark:text-purple-300 mt-1">0</span>
             <span id="statFlawPct" class="tabular-num text-[10px] font-mono font-bold text-purple-600 dark:text-purple-400 mt-0.5">0%</span>
           </div>
@@ -1404,7 +1404,7 @@
             <div class="space-y-1 min-w-0">
               <span class="eyebrow-label text-[10px] font-extrabold uppercase text-teal-700 dark:text-teal-300">Pamantayan (Item Banking Criteria)</span>
               <p class="prose-guide text-slate-700 dark:text-slate-200">
-                <strong>RETAIN</strong> = P (0.25–0.80) at D &ge; 0.30; <strong>REVISE</strong> = P (0.15–0.24 / 0.81–0.90), D (0.15–0.29), o may Bistractor; <strong>DISCARD</strong> = D &lt; 0.15, P &lt; 0.15 / &gt; 0.90, o negatibong D / r<sub>pbis</sub>.
+                <strong>RETAIN</strong> = P (0.25–0.80) at D &ge; 0.30; <strong>REVISE</strong> = P (0.15–0.24 / 0.81–0.90), D (0.15–0.29), o material Bistractor na may Upper–Lower gap &ge; 20 percentage points; ang mas maliit na Bistractor signal ay para sa review ngunit hindi awtomatikong REVISE; <strong>DISCARD</strong> = D &lt; 0.15, P &lt; 0.15 / &gt; 0.90, o negatibong D / r<sub>pbis</sub>.
               </p>
             </div>
             <div class="space-y-1 min-w-0">
@@ -1439,7 +1439,7 @@
               <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-indigo-600 inline-block shrink-0"></span>Upper 27%</span>
               <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-500 inline-block shrink-0"></span>Lower 27%</span>
               <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block shrink-0"></span>Good Key</span>
-              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-rose-500 inline-block shrink-0"></span>Dead Key / Bistractor</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-rose-500 inline-block shrink-0"></span>Weak / Dead Key / Bistractor</span>
             </div>
           </div>
 
@@ -1455,7 +1455,7 @@
                 </button>
               </div>
               <div id="drawerDistractorRef" class="collapsible-drawer-body hidden pt-2.5 border-t border-indigo-500/20 text-[11px] text-slate-600 dark:text-slate-300 space-y-1.5">
-                <p class="prose-guide"><strong class="eyebrow-label text-indigo-700 dark:text-indigo-300 uppercase text-[10px]">Pamantayan:</strong> <strong>Good Key</strong> = Upper &gt; Lower (&ge;20% pagitan); <strong>Effective Distractor</strong> = pinipili ng Lower &gt; Upper at &ge;5% ng klase; <strong>Bistractor</strong> = mas pinipili ng Upper kaysa Lower; <strong>Non-Functioning</strong> = &lt;5% ang pumili.</p>
+                <p class="prose-guide"><strong class="eyebrow-label text-indigo-700 dark:text-indigo-300 uppercase text-[10px]">Pamantayan:</strong> <strong>Good Key</strong> = mas mataas ang Upper kaysa Lower nang hindi bababa sa 20 percentage points; <strong>Effective Distractor</strong> = mas mataas ang Lower percentage kaysa Upper at hindi bababa sa 5% ng klase ang pumili; <strong>Bistractor signal</strong> = mas mataas ang Upper percentage kaysa Lower; kapag ang agwat ay &ge;20 percentage points, material itong babala para sa REVISE; kung mas maliit, review flag lamang at hindi awtomatikong nagpapabago sa item decision; <strong>Non-Functioning</strong> = mas mababa sa 5% ng klase ang pumili. Magiging N/A ang Upper/Lower classification kapag nag-overlap ang Kelley groups; magkapantay na percentages ay Neutral.</p>
                 <p class="prose-guide"><strong class="eyebrow-label text-purple-700 dark:text-purple-300 uppercase text-[10px]">Test Implementation:</strong> Tinutukoy nito ang <em>root misconception</em> ng klase upang malaman ng guro kung aling maling akala ang itutuwid sa remediation.</p>
               </div>
             </div>
@@ -4001,6 +4001,7 @@
         const upperIds = new Set(upperGroup.map(s => s.id));
         const lowerIds = new Set(lowerGroup.map(s => s.id));
         const kelleyGroupsOverlap = [...upperIds].some(id => lowerIds.has(id));
+        const kelleyComparisonAvailable = !kelleyGroupsOverlap && upperGroup.length > 0 && lowerGroup.length > 0;
         rankedStudents.forEach(s => {
           if (upperIds.has(s.id)) s.group = 'U';
           else if (lowerIds.has(s.id)) s.group = 'L';
@@ -4036,7 +4037,8 @@
           const fmt = getItemFormatConfig(i);
           const pType = fmt.primaryType;
           const options = getItemOptions(i);
-          const key = state.itemScoring?.[i]?.mode === 'POLYTOMOUS' ? '' : normalizeResponseValue(answerKey[i] || '', pType);
+          const isPolytomousItem = state.itemScoring?.[i]?.mode === 'POLYTOMOUS';
+          const key = isPolytomousItem ? '' : normalizeResponseValue(answerKey[i] || '', pType);
 
           let totalCorrect = 0;
           let upperCorrect = 0;
@@ -4056,7 +4058,11 @@
           }));
 
           const idWordCounts = {};
+          const idWordGroupCounts = {};
           const idWrongWordCounts = {};
+          let idInvalidResponseCount = 0;
+          let itemInvalidResponseCount = 0;
+          let itemOmittedResponseCount = 0;
 
           scoredStudents.forEach(stu => {
             const ans = normalizeResponseValue(stu.answers[i] || '', pType);
@@ -4068,17 +4074,27 @@
             if (isCorrect) totalCorrect += 1;
             if (upperIds.has(stu.id) && isCorrect) upperCorrect += 1;
             if (lowerIds.has(stu.id) && isCorrect) lowerCorrect += 1;
+            if (responseStatus === 'INVALID') itemInvalidResponseCount += 1;
+            if (responseStatus === 'OMITTED') itemOmittedResponseCount += 1;
 
             if (pType === 'id') {
-              if (ans !== '') {
+              if (responseStatus === 'INVALID') {
+                idInvalidResponseCount += 1;
+              } else if (responseStatus === 'OMITTED') {
+                // Omitted responses are scored 0 but are not valid selected responses.
+              } else if (ans !== '') {
                 const displayToken = ans === '1' ? `${key} (1)` : ans === '0' ? 'Mali (0)' : ans;
                 idWordCounts[displayToken] = (idWordCounts[displayToken] || 0) + 1;
+                if (!idWordGroupCounts[displayToken]) idWordGroupCounts[displayToken] = { upperCount: 0, lowerCount: 0, correctCount: 0 };
+                if (isCorrect) idWordGroupCounts[displayToken].correctCount += 1;
+                if (upperIds.has(stu.id)) idWordGroupCounts[displayToken].upperCount += 1;
+                if (lowerIds.has(stu.id)) idWordGroupCounts[displayToken].lowerCount += 1;
                 if (!isCorrect) {
                   const wrongLabel = ans === '0' ? 'Walang/Maling Sagot (0)' : ans;
                   idWrongWordCounts[wrongLabel] = (idWrongWordCounts[wrongLabel] || 0) + 1;
                 }
               }
-            } else {
+            } else if (!['INVALID', 'OMITTED'].includes(responseStatus)) {
               const optObj = optionStats.find(o => o.option === ans);
               if (optObj) {
                 optObj.totalCount += 1;
@@ -4092,10 +4108,10 @@
           // is not yet a finalized dichotomous item and must not enter P, D,
           // point-biserial, KR-20, or Split-Half calculations.
           const itemHasPendingManual = pendingManualItemIndices.has(i);
-          const difficultyP = N > 0 && !itemHasPendingManual ? totalCorrect / N : null;
-          const upperP = upperGroup.length > 0 && !itemHasPendingManual ? upperCorrect / upperGroup.length : null;
-          const lowerP = lowerGroup.length > 0 && !itemHasPendingManual ? lowerCorrect / lowerGroup.length : null;
-          const discriminationD = (!itemHasPendingManual && !kelleyGroupsOverlap && upperGroup.length > 0 && lowerGroup.length > 0)
+          const difficultyP = N > 0 && key !== '' && !itemHasPendingManual ? totalCorrect / N : null;
+          const upperP = upperGroup.length > 0 && key !== '' && !itemHasPendingManual ? upperCorrect / upperGroup.length : null;
+          const lowerP = lowerGroup.length > 0 && key !== '' && !itemHasPendingManual ? lowerCorrect / lowerGroup.length : null;
+          const discriminationD = (key !== '' && !itemHasPendingManual && !kelleyGroupsOverlap && upperGroup.length > 0 && lowerGroup.length > 0)
             ? upperP - lowerP : null;
 
           let pointBiserial = null;
@@ -4135,6 +4151,7 @@
 
           let hasBistractor = false;
           let bistractorOptions = [];
+          let materialBistractorOptions = [];
           let nonFunctioningCount = 0;
           let topWrongLabel = '';
 
@@ -4146,6 +4163,22 @@
           } else {
             let maxWrongCount = 0;
             optionStats.forEach(o => {
+              if (isPolytomousItem) {
+                o.totalPct = null;
+                o.upperPct = null;
+                o.lowerPct = null;
+                o.status = 'N/A (rubric-scored)';
+                o.badgeColor = 'slate';
+                return;
+              }
+              if (key === '') {
+                o.totalPct = N > 0 ? (o.totalCount / N) * 100 : null;
+                o.upperPct = upperGroup.length > 0 ? (o.upperCount / upperGroup.length) * 100 : null;
+                o.lowerPct = lowerGroup.length > 0 ? (o.lowerCount / lowerGroup.length) * 100 : null;
+                o.status = 'N/A (no answer key)';
+                o.badgeColor = 'slate';
+                return;
+              }
               if (itemHasPendingManual) {
                 o.totalPct = null;
                 o.upperPct = null;
@@ -4159,30 +4192,42 @@
               o.lowerPct = lowerGroup.length > 0 ? (o.lowerCount / lowerGroup.length) * 100 : null;
 
               if (o.isKey) {
-                if (kelleyN > 0 && (o.upperPct < o.lowerPct || o.upperPct - o.lowerPct < 15)) {
-                  o.status = 'Weak / Dead Key';
-                  o.badgeColor = 'rose';
-                } else {
+                if (!kelleyComparisonAvailable) {
+                  o.status = 'N/A (Kelley overlap/insufficient groups)';
+                  o.badgeColor = 'slate';
+                } else if (o.upperPct > o.lowerPct && (o.upperPct - o.lowerPct) >= 20) {
                   o.status = 'Good Key';
                   o.badgeColor = 'emerald';
+                } else {
+                  o.status = 'Weak / Dead Key';
+                  o.badgeColor = 'rose';
                 }
               } else {
                 if (o.totalCount > maxWrongCount) {
                   maxWrongCount = o.totalCount;
                   topWrongLabel = `Opsyon ${o.option} (${o.totalPct.toFixed(0)}%)`;
                 }
-                if (kelleyN > 0 && o.upperCount > o.lowerCount && o.upperCount >= 1) {
+                // Non-functioning is based on overall selection frequency, not Kelley discrimination;
+                // retain this diagnosis even when upper/lower groups overlap.
+                if (o.totalPct < 5) {
+                  o.status = 'Non-Functioning';
+                  o.badgeColor = 'slate';
+                  nonFunctioningCount += 1;
+                } else if (!kelleyComparisonAvailable) {
+                  o.status = 'N/A (Kelley overlap/insufficient groups)';
+                  o.badgeColor = 'slate';
+                } else if (o.upperPct > o.lowerPct) {
                   o.status = 'Bistractor (Flaw)';
                   o.badgeColor = 'purple';
                   hasBistractor = true;
                   bistractorOptions.push(o.option);
-                } else if (o.totalPct >= 5 && o.lowerCount >= o.upperCount) {
+                  if ((o.upperPct - o.lowerPct) >= 20) materialBistractorOptions.push(o.option);
+                } else if (o.lowerPct > o.upperPct) {
                   o.status = 'Effective Distractor';
                   o.badgeColor = 'teal';
                 } else {
-                  o.status = 'Non-Functioning';
+                  o.status = 'Neutral (Equal Upper/Lower)';
                   o.badgeColor = 'slate';
-                  nonFunctioningCount += 1;
                 }
               }
             });
@@ -4198,7 +4243,11 @@
           let decisionColor = 'emerald';
           const diagnosticReasons = [];
 
-          if (key === '') {
+          if (isPolytomousItem) {
+            decision = 'RUBRIC-SCORED';
+            decisionColor = 'indigo';
+            diagnosticReasons.push('Rubric-scored constructed-response item; hiwalay itong sinusuri at hindi kasama sa dichotomous psychometrics o distractor analysis.');
+          } else if (key === '') {
             decision = 'UNKEYED';
             decisionColor = 'slate';
             diagnosticReasons.push('Wala pang Answer Key.');
@@ -4233,16 +4282,23 @@
               decision = 'DISCARD';
               decisionColor = 'rose';
               diagnosticReasons.push(`Hindi nakikilala ang Upper at Lower 27% (D=${formatStat(discriminationD)}).`);
-            } else if (hasBistractor || isModerateDisc || isBorderlineDiff || isExtremeDiff) {
+            } else if (materialBistractorOptions.length > 0 || isModerateDisc || isBorderlineDiff || isExtremeDiff) {
               decision = 'REVISE';
               decisionColor = 'amber';
-              if (hasBistractor) diagnosticReasons.push(`May Bistractor (${bistractorOptions.join(', ')}) na umakit sa Upper 27%.`);
+              if (materialBistractorOptions.length > 0) diagnosticReasons.push(`May material Bistractor (${materialBistractorOptions.join(', ')}) na may hindi bababa sa 20 percentage-point na lamang sa Upper 27%.`);
               if (isModerateDisc) diagnosticReasons.push(`Katamtamang Discrimination (D=${formatStat(discriminationD)}).`);
               if (isExtremeDiff || isBorderlineDiff) diagnosticReasons.push(`Antas ng hirap: ${diffLabel} (P=${formatStat(difficultyP, 2)}).`);
             } else {
               decision = 'RETAIN';
               decisionColor = 'emerald';
-              diagnosticReasons.push(`Aytem na walang natukoy na pangunahing babala (P=${formatStat(difficultyP)}, D=${formatStat(discriminationD)}, r_pbis=${formatStat(pointBiserial)}).`);
+              if (hasBistractor) {
+                const minorBistractorDetails = optionStats
+                  .filter(option => bistractorOptions.includes(option.option))
+                  .map(option => `${option.option} (${(option.upperPct - option.lowerPct).toFixed(0)} pp)`)
+                  .join(', ');
+                diagnosticReasons.push(`May Bistractor signal (${minorBistractorDetails}) ngunit mas mababa sa 20 percentage points ang agwat; markahan para sa review, hindi awtomatikong REVISE.`);
+              }
+              diagnosticReasons.push(`Pangunahing psychometric standing: P=${formatStat(difficultyP)}, D=${formatStat(discriminationD)}, r_pbis=${formatStat(pointBiserial)}.`);
             }
 
             if (pType !== 'id' && nonFunctioningCount >= 2) {
@@ -4254,6 +4310,7 @@
             index: i,
             itemNumber: i + 1,
             primaryType: pType,
+            isPolytomous: isPolytomousItem,
             typeShort: ITEM_TYPE_LABELS[pType] || 'Multiple Choice',
             choiceSet: fmt.choiceSet,
             key,
@@ -4267,10 +4324,17 @@
             discriminationD,
             pointBiserial,
             itemRestCorrelation,
+            kelleyGroupsOverlap,
             optionStats,
             idWordCounts,
+            idWordGroupCounts,
+            idInvalidResponseCount,
+            itemInvalidResponseCount,
+            itemOmittedResponseCount,
             hasBistractor,
             bistractorOptions,
+            materialBistractorOptions,
+            hasMaterialBistractor: materialBistractorOptions.length > 0,
             topWrongLabel,
             decision,
             decisionColor,
@@ -4380,6 +4444,8 @@
           constructedPendingCount,
           requiredConstructedPendingCount,
           N,
+          upperGroupSize: upperGroup.length,
+          lowerGroupSize: lowerGroup.length,
           totalRosterCount: state.students.length,
           excludedStudentCount,
           unresolvedParticipationCount,
@@ -4877,71 +4943,134 @@
 
           const slideCls = lastChartDirection === 'next' ? 'animate-slide-next' : 'animate-slide-prev';
 
+          if (item.isPolytomous) {
+            if (headingEl) headingEl.textContent = `Rubric-Scored Item — Aytem #${item.itemNumber}`;
+            if (subEl) subEl.textContent = 'Hiwalay na constructed-response scoring; hindi ginagamit ang distractor classification.';
+            canvas.innerHTML = `<div class="${slideCls} flex-1 flex items-center justify-center text-xs text-slate-500 dark:text-slate-400 text-center py-10">Rubric-scored item. Tingnan ang manual rubric scores sa Tab 1; hindi naaangkop ang distractor analysis.</div>`;
+            if (noteEl) noteEl.innerHTML = `<strong>Aytem #${item.itemNumber}:</strong> ${escapeHtml(item.diagnosisText)}`;
+            return;
+          }
+          if (!item.key) {
+            if (headingEl) headingEl.textContent = `Unkeyed Item — Aytem #${item.itemNumber}`;
+            if (subEl) subEl.textContent = 'Descriptive response analysis lamang; kailangan muna ng Answer Key bago magbigay ng correctness o distractor classification.';
+            canvas.innerHTML = `<div class="${slideCls} flex-1 flex items-center justify-center text-xs text-slate-500 dark:text-slate-400 text-center py-10">Wala pang Answer Key. Hindi muna magpapakita ng distractor, bistractor, o psychometric classification.</div>`;
+            if (noteEl) noteEl.innerHTML = `<strong>Aytem #${item.itemNumber}:</strong> ${escapeHtml(item.diagnosisText)}`;
+            return;
+          }
+
           if (item.primaryType === 'id') {
             if (headingEl) headingEl.textContent = `Identification Response & Misconception — Aytem #${item.itemNumber}`;
-            if (subEl) subEl.textContent = 'Pagsusuri sa mga aktwal na salitang isinulat ng Upper 27% vs. Lower 27%.';
+            if (subEl) subEl.textContent = `Aktuwal na sagot at paghahambing ng Upper 27% at Lower 27%; kabuuang N = ${data.N}.`;
 
             const entries = Object.entries(item.idWordCounts).sort((a, b) => b[1] - a[1]);
-            const topEntries = entries.slice(0, 6);
+            const topEntries = entries.slice(0, 8);
 
             if (topEntries.length === 0) {
               canvas.innerHTML = `<div class="${slideCls} flex-1 flex items-center justify-center text-xs text-slate-500 dark:text-slate-400 text-center py-10">Wala pang naitalang sagot para sa Identification Aytem #${item.itemNumber}.</div>`;
             } else {
               const rowsHtml = topEntries.map(([word, cnt]) => {
                 const pct = data.N > 0 ? (cnt / data.N) * 100 : 0;
-                const isKeyWord = item.key && (word.includes('(1)') || isStudentItemCorrect(word, item.key, 'id'));
-                const barColor = isKeyWord ? 'bg-emerald-500' : 'bg-amber-500';
+                const groups = item.idWordGroupCounts?.[word] || { upperCount: 0, lowerCount: 0, correctCount: 0 };
+                const responseIsCorrect = !item.hasPendingManual && groups.correctCount === cnt;
+                const responseIsIncorrect = !item.hasPendingManual && groups.correctCount === 0;
+                const responseIsMixed = !item.hasPendingManual && !responseIsCorrect && !responseIsIncorrect;
+                const upperPct = data.upperGroupSize > 0 ? (groups.upperCount / data.upperGroupSize) * 100 : null;
+                const lowerPct = data.lowerGroupSize > 0 ? (groups.lowerCount / data.lowerGroupSize) * 100 : null;
+                const isKeyWord = responseIsCorrect;
+                const barColor = item.hasPendingManual ? 'bg-slate-400' : isKeyWord ? 'bg-emerald-500' : responseIsMixed ? 'bg-purple-500' : 'bg-amber-500';
+                const scoringLabel = item.hasPendingManual ? ' (scoring pending)' : responseIsMixed ? ' (mixed scoring status)' : '';
+                const groupText = item.hasPendingManual
+                  ? 'Upper/Lower: N/A (may pending manual scoring)'
+                  : item.kelleyGroupsOverlap || upperPct === null || lowerPct === null
+                    ? 'Upper/Lower: N/A (overlap o kulang ang grupo)'
+                    : `Upper: ${groups.upperCount}/${data.upperGroupSize} (${upperPct.toFixed(0)}%) &nbsp; | &nbsp; Lower: ${groups.lowerCount}/${data.lowerGroupSize} (${lowerPct.toFixed(0)}%)`;
                 return `
-                  <div class="space-y-1">
+                  <div class="space-y-1.5 border-b border-slate-200/70 dark:border-slate-700/70 pb-2">
                     <div class="flex items-center justify-between gap-2 text-xs">
-                      <span class="font-mono font-extrabold truncate ${isKeyWord ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-800 dark:text-slate-100'}">${escapeHtml(word)} ${isKeyWord ? '&#10003;' : ''}</span>
+                      <span class="font-mono font-extrabold truncate ${isKeyWord ? 'text-emerald-700 dark:text-emerald-300' : responseIsMixed ? 'text-purple-700 dark:text-purple-300' : 'text-slate-800 dark:text-slate-100'}">${escapeHtml(word)} ${isKeyWord ? '&#10003;' : scoringLabel}</span>
                       <span class="tabular-num font-mono font-bold text-slate-600 dark:text-slate-300 shrink-0">${cnt} (${pct.toFixed(0)}%)</span>
                     </div>
-                    <div class="w-full h-3 squircle-sm bg-slate-200/80 dark:bg-slate-800/80 overflow-hidden">
+                    <div class="w-full h-2.5 squircle-sm bg-slate-200/80 dark:bg-slate-800/80 overflow-hidden">
                       <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width: ${Math.max(4, pct)}%"></div>
                     </div>
+                    <div class="text-[10px] leading-relaxed text-slate-600 dark:text-slate-300 tabular-num">${groupText}</div>
                   </div>
                 `;
               }).join('');
-              canvas.innerHTML = `<div class="${slideCls} space-y-3 w-full my-auto">${rowsHtml}</div>`;
+              canvas.innerHTML = `<div class="${slideCls} space-y-2.5 w-full my-auto">${rowsHtml}</div>`;
             }
 
             if (noteEl) {
-              noteEl.innerHTML = `<strong>Aytem #${item.itemNumber} (Identification &bull; Key: ${escapeHtml(item.key || '—')}):</strong> ${escapeHtml(item.diagnosisText)}`;
+              const invalidNote = item.itemInvalidResponseCount > 0
+                ? ` ${item.itemInvalidResponseCount} invalid response(s) excluded from response-frequency counts; scored provisionally as incorrect.`
+                : '';
+              const omittedNote = item.itemOmittedResponseCount > 0
+                ? ` ${item.itemOmittedResponseCount} omitted response(s) excluded from selected-answer frequencies.`
+                : '';
+              const pendingNote = item.hasPendingManual ? ' Response-frequency display is descriptive only; psychometric comparison is pending manual scoring.' : '';
+              noteEl.innerHTML = `<strong>Aytem #${item.itemNumber} (Identification &bull; Key: ${escapeHtml(item.key || '—')}):</strong> ${escapeHtml(item.diagnosisText + invalidNote + omittedNote + pendingNote)}`;
             }
             return;
           }
 
           if (headingEl) headingEl.textContent = `Distractor & Bistractor Chart — Aytem #${item.itemNumber}`;
-          if (subEl) subEl.textContent = `${item.typeShort} (${item.choiceSet}) &bull; Upper 27% vs. Lower 27% pagpili sa bawat opsyon.`;
+          if (subEl) subEl.textContent = `${item.typeShort} (${item.choiceSet}) &bull; Upper 27% vs. Lower 27% pagpili sa bawat opsyon.${item.kelleyGroupsOverlap ? ' May overlap ang Kelley groups; N/A ang classification.' : ''}`;
 
           const colsHtml = item.optionStats.map(o => {
-            const uH = Math.max(4, Math.min(100, o.upperPct));
-            const lH = Math.max(4, Math.min(100, o.lowerPct));
-            const badgeStyle = o.badgeColor === 'emerald'
+            const upperAvailable = Number.isFinite(o.upperPct);
+            const lowerAvailable = Number.isFinite(o.lowerPct);
+            // Re-derive the visible classification from the exact same percentages
+            // displayed above the bars. This prevents a stale/mismatched status label.
+            let displayStatus = o.status;
+            let displayBadgeColor = o.badgeColor;
+            if (!o.isKey && upperAvailable && lowerAvailable &&
+                !item.kelleyGroupsOverlap &&
+                !['Non-Functioning', 'Pending manual scoring', 'N/A (no answer key)',
+                  'N/A (Kelley overlap/insufficient groups)'].includes(o.status)) {
+              if (o.totalPct < 5) {
+                displayStatus = 'Non-Functioning';
+                displayBadgeColor = 'slate';
+              } else if (o.upperPct > o.lowerPct) {
+                displayStatus = 'Bistractor (Flaw)';
+                displayBadgeColor = 'purple';
+              } else if (o.lowerPct > o.upperPct) {
+                displayStatus = 'Effective Distractor';
+                displayBadgeColor = 'teal';
+              } else {
+                displayStatus = 'Neutral (Equal Upper/Lower)';
+                displayBadgeColor = 'slate';
+              }
+            }
+            const uH = upperAvailable ? Math.max(4, Math.min(100, o.upperPct)) : 0;
+            const lH = lowerAvailable ? Math.max(4, Math.min(100, o.lowerPct)) : 0;
+            const upperLabel = upperAvailable ? `${o.upperPct.toFixed(0)}%` : '—';
+            const lowerLabel = lowerAvailable ? `${o.lowerPct.toFixed(0)}%` : '—';
+            const upperTitle = upperAvailable ? `Upper 27%: ${o.upperPct.toFixed(1)}%` : 'Upper 27%: N/A';
+            const lowerTitle = lowerAvailable ? `Lower 27%: ${o.lowerPct.toFixed(1)}%` : 'Lower 27%: N/A';
+            const badgeStyle = displayBadgeColor === 'emerald'
               ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/40'
-              : o.badgeColor === 'purple'
+              : displayBadgeColor === 'purple'
               ? 'bg-purple-500/20 text-purple-700 dark:text-purple-300 border-purple-500/40'
-              : o.badgeColor === 'teal'
+              : displayBadgeColor === 'teal'
               ? 'bg-teal-500/20 text-teal-700 dark:text-teal-300 border-teal-500/40'
-              : o.badgeColor === 'rose'
+              : displayBadgeColor === 'rose'
               ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-500/40'
               : 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-400/30';
 
             return `
               <div class="flex flex-col items-center justify-end flex-1 min-w-[54px] space-y-1.5">
                 <div class="tabular-num flex items-center gap-1 text-[10px] font-mono font-extrabold">
-                  <span class="text-indigo-700 dark:text-indigo-300">${o.upperPct.toFixed(0)}%</span>
+                  <span class="text-indigo-700 dark:text-indigo-300">${upperLabel}</span>
                   <span class="text-slate-400">/</span>
-                  <span class="text-amber-600 dark:text-amber-400">${o.lowerPct.toFixed(0)}%</span>
+                  <span class="text-amber-600 dark:text-amber-400">${lowerLabel}</span>
                 </div>
                 <div class="w-full h-36 flex items-end justify-center gap-1.5 px-1 border-b-2 border-slate-300/80 dark:border-slate-700/80">
-                  <div class="live-chart-bar w-4 sm:w-5 rounded-t-md bg-indigo-600 shadow-sm" style="height: ${uH}%" title="Upper 27%: ${o.upperPct.toFixed(1)}%"></div>
-                  <div class="live-chart-bar w-4 sm:w-5 rounded-t-md bg-amber-500 shadow-sm" style="height: ${lH}%" title="Lower 27%: ${o.lowerPct.toFixed(1)}%"></div>
+                  <div class="live-chart-bar w-4 sm:w-5 rounded-t-md bg-indigo-600 shadow-sm" style="height: ${uH}%" title="${upperTitle}"></div>
+                  <div class="live-chart-bar w-4 sm:w-5 rounded-t-md bg-amber-500 shadow-sm" style="height: ${lH}%" title="${lowerTitle}"></div>
                 </div>
                 <div class="text-center space-y-1">
                   <span class="inline-block px-2 py-0.5 squircle-sm font-mono text-xs font-black ${o.isKey ? 'grad-action-cta text-white' : 'bg-slate-200/80 dark:bg-slate-800 text-slate-800 dark:text-slate-100'}">${o.option}${o.isKey ? '*' : ''}</span>
-                  <span class="block px-1.5 py-0.5 squircle-sm border text-[9px] font-extrabold leading-tight ${badgeStyle}">${o.status}</span>
+                  <span class="block px-1.5 py-0.5 squircle-sm border text-[9px] font-extrabold leading-tight ${badgeStyle}">${displayStatus}</span>
                 </div>
               </div>
             `;
@@ -4949,7 +5078,14 @@
 
           canvas.innerHTML = `<div class="${slideCls} flex items-end justify-around gap-2 pt-4 w-full">${colsHtml}</div>`;
           if (noteEl) {
-            noteEl.innerHTML = `<strong>Aytem #${item.itemNumber} (Key: ${escapeHtml(item.key || '—')}):</strong> ${escapeHtml(item.diagnosisText)}`;
+            const invalidNote = item.itemInvalidResponseCount > 0
+              ? ` ${item.itemInvalidResponseCount} invalid response(s) excluded from distractor counts; scored provisionally as incorrect.`
+              : '';
+            const omittedNote = item.itemOmittedResponseCount > 0
+              ? ` ${item.itemOmittedResponseCount} omitted response(s) excluded from distractor counts.`
+              : '';
+            const pendingNote = item.hasPendingManual ? ' Distractor selections are not classified while manual scoring is pending.' : '';
+            noteEl.innerHTML = `<strong>Aytem #${item.itemNumber} (Key: ${escapeHtml(item.key || '—')}):</strong> ${escapeHtml(item.diagnosisText + invalidNote + omittedNote + pendingNote)}`;
           }
         }, 'renderDistractorChart');
       }
@@ -5083,25 +5219,35 @@
               : 'px-3 py-1 squircle-sm text-xs font-mono font-black bg-slate-500/15 text-slate-700 dark:text-slate-300 border border-slate-500/35 shrink-0';
           }
 
-          const distractorInsight = item.primaryType === 'id'
+          const distractorInsight = item.isPolytomous
+            ? 'Rubric-scored constructed-response item ito; hindi naaangkop ang distractor at bistractor analysis.'
+            : item.decision === 'UNKEYED'
+            ? 'Wala pang Answer Key; hindi muna maaaring matukoy ang tama, maling sagot, o distractor classification.'
+            : item.hasPendingManual
+            ? 'May pending manual scoring; maaaring ipakita ang response pattern bilang paglalarawan lamang, ngunit hindi muna ito gagamitin sa correctness o distractor interpretation.'
+            : item.primaryType === 'id'
             ? (item.topWrongLabel
                 ? `Ang pinakakaraniwang maling sagot sa Identification ay <strong>${escapeHtml(item.topWrongLabel)}</strong>.`
                 : 'Walang naitalang paulit-ulit na maling sagot sa Identification item na ito.')
             : item.hasBistractor
-            ? `May <strong>Bistractor (${item.bistractorOptions.join(', ')})</strong> na mas umakit sa Upper 27% kaysa sa tamang sagot na <strong>${escapeHtml(item.key || '—')}</strong>.`
+            ? `May <strong>Bistractor (${item.bistractorOptions.join(', ')})</strong> na mas umakit sa Upper 27% kaysa sa Lower 27%. ${item.hasMaterialBistractor ? 'Umabot ito sa 20 percentage-point action threshold.' : 'Mas mababa sa 20 percentage points ang agwat; review signal ito, hindi awtomatikong batayan ng REVISE.'}`
             : item.topWrongLabel
             ? `Ang pangunahing distractor na pinili ng mga nagkamali ay <strong>${escapeHtml(item.topWrongLabel)}</strong>.`
             : 'Lahat ng nakasagot ay nakakuha ng tamang sagot.';
 
-          const psychometricInsight = `Ang Difficulty Index ay <strong>P = ${formatStat(item.difficultyP)} (${item.diffLabel})</strong>, habang ang Discrimination ay <strong>D = ${formatStat(item.discriminationD)}</strong>, ordinaryong Point-Biserial ay <strong>r<sub>pbis</sub> = ${formatStat(item.pointBiserial)}</strong>, at corrected item-rest correlation ay <strong>r<sub>it</sub> = ${formatStat(item.itemRestCorrelation)}</strong>. Magkaiba ang r_pbis at r_it dahil inaalis ng r_it ang mismong aytem sa rest score.`;
+          const psychometricInsight = item.isPolytomous
+            ? 'Hindi kinukuwenta ang P, D, point-biserial, o item-rest correlation para sa rubric-scored item. Suriin ito sa pamamagitan ng rubric criteria, score distribution, at consistency ng pagmamarka.'
+            : `Ang Difficulty Index ay <strong>P = ${formatStat(item.difficultyP)} (${item.diffLabel})</strong>, habang ang Discrimination ay <strong>D = ${formatStat(item.discriminationD)}</strong>, ordinaryong Point-Biserial ay <strong>r<sub>pbis</sub> = ${formatStat(item.pointBiserial)}</strong>, at corrected item-rest correlation ay <strong>r<sub>it</sub> = ${formatStat(item.itemRestCorrelation)}</strong>. Magkaiba ang r_pbis at r_it dahil inaalis ng r_it ang mismong aytem sa rest score.`;
 
-          const classroomAction = item.decision === 'RETAIN'
-            ? '<strong>Aksyon:</strong> Panatilihin ang aytem na ito sa School Item Bank; balanseng-balanse ang distractor at psychometric metrics.'
+          const classroomAction = item.isPolytomous
+            ? '<strong>Aksyon:</strong> Suriin ang kalidad ng rubric, malinaw na performance criteria, at consistency ng manual scoring; panatilihin itong hiwalay sa dichotomous item decision.'
+            : item.decision === 'RETAIN'
+            ? '<strong>Aksyon:</strong> Maaaring panatilihin ang aytem batay sa kasalukuyang psychometric screening. Suriin pa rin nang hiwalay ang bawat distractor at ang pagkakaugnay nito sa layunin ng pagkatuto.'
             : item.decision === 'REVISE'
-            ? '<strong>Aksyon:</strong> Paki-edit ang malabong stem o palitan ang mga hindi gumaganang distractor / bistractor bago gamitin muli.'
+            ? '<strong>Aksyon:</strong> Suriin ang nakasaad na dahilan sa diagnosis. Irebisa ang bahagi ng aytem na nangangailangan ng pagwawasto—maaaring stem, answer key, distractors, o antas ng hirap—bago muling gamitin.'
             : item.decision === 'DISCARD'
-            ? '<strong>Aksyon:</strong> Alisin o palitan ang aytem na ito at i-double check ang Answer Key dahil salungat ang galaw ng Upper at Lower 27%.'
-            : '<strong>Aksyon:</strong> Kumpletuhin muna ang Answer Key at sagot ng mga mag-aaral.';
+            ? '<strong>Aksyon:</strong> Isaalang-alang na alisin o palitan ang aytem. Muling beripikahin ang answer key, nilalaman, at alignment nito dahil may seryosong babala sa discrimination o difficulty.'
+            : '<strong>Aksyon:</strong> Kumpletuhin muna ang Answer Key, participation confirmation, o kinakailangang scoring bago magbigay ng pinal na desisyon.';
 
           bodyEl.innerHTML = `
             <div class="squircle-control squircle-pad-inner glass-subcard space-y-1 min-w-0">
@@ -5600,7 +5746,7 @@
 
           const activeBand = getDepEdMasteryBand(data.classMps);
           const leastMastered = data.itemAnalyses.filter(it => it.key !== '' && Number.isFinite(it.difficultyP) && it.difficultyP < 0.35).map(it => `#${it.itemNumber}`);
-          const bistractorItems = data.itemAnalyses.filter(it => it.hasBistractor || it.discriminationD < 0).map(it => `#${it.itemNumber}`);
+          const bistractorItems = data.itemAnalyses.filter(it => it.hasMaterialBistractor || it.discriminationD < 0).map(it => `#${it.itemNumber}`);
 
           let conclusionTitle = '1. Pinakakongklusyon (Overall Psychometric Verdict)';
           const noScoringItems = data.totalKeyedCount === 0 && data.polytomousItemCount === 0;
